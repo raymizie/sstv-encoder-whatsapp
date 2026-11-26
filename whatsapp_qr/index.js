@@ -40,9 +40,10 @@ const PROJECT_ROOT = path.resolve(__dirname, "..");
 const SSTV_CLI_PATH = path.join(PROJECT_ROOT, "sstv_cli.py");
 const AUTH_DIR = process.env.AUTH_DIR || path.join(__dirname, "auth_info");
 
-const DEFAULT_SSTV_MODE_RAW = String(process.env.DEFAULT_SSTV_MODE || "Robot36").trim();
+const DEFAULT_SSTV_MODE_RAW = String(process.env.DEFAULT_SSTV_MODE || "PD120").trim();
 const DEFAULT_AUDIO_FORMAT = String(process.env.SSTV_AUDIO_FORMAT || "ogg").trim().toLowerCase();
-const SSTV_AUDIO_BITRATE = String(process.env.SSTV_AUDIO_BITRATE || "64k").trim();
+const SSTV_AUDIO_BITRATE = String(process.env.SSTV_AUDIO_BITRATE || "192k").trim();
+const SSTV_SEND_WAV_DOC = String(process.env.SSTV_SEND_WAV_DOC || "true").toLowerCase() !== "false";
 const ENCODE_TIMEOUT_MS = Math.max(
   30000,
   Number(process.env.ENCODE_TIMEOUT_MS || 180000) || 180000
@@ -88,18 +89,18 @@ const STARTED_AT = new Date().toISOString();
 
 // Canonical SSTV modes & aliases (synced with sstv_encoder/modes.py)
 const SSTV_MODES_META = [
-  { name: "Robot36", vis: "0x08", res: "320×240", sec: 37, desc: "Pantas & warna penuh (lalai, terbaik untuk WhatsApp)", aliases: ["r36", "robot", "robot36", "robot-36", "fast", "pantas", "default"] },
-  { name: "MartinM2", vis: "0x28", res: "320×256", sec: 59, desc: "RGB sederhana pantas, popular di HF", aliases: ["m2", "martin2", "martinm2", "martin-m2"] },
-  { name: "ScottieS2", vis: "0x38", res: "320×256", sec: 72, desc: "RGB sederhana, kualiti stabil", aliases: ["s2", "scottie2", "scotties2", "scottie-s2"] },
-  { name: "Robot72", vis: "0x0C", res: "320×240", sec: 73, desc: "YCbCr 4:2:2 warna lebih tajam", aliases: ["r72", "robot72", "robot-72"] },
-  { name: "PD90", vis: "0x63", res: "320×256", sec: 91, desc: "Tahan hingar, YCbCr dwi-baris", aliases: ["pd90", "pd-90"] },
-  { name: "ScottieS1", vis: "0x3C", res: "320×256", sec: 111, desc: "Klasik radio amatur RGB", aliases: ["s1", "scottie", "scottie1", "scotties1", "scottie-s1"] },
-  { name: "MartinM1", vis: "0x2C", res: "320×256", sec: 115, desc: "Standard antarabangsa RGB kualiti tinggi", aliases: ["m1", "martin", "martin1", "martinm1", "martin-m1"] },
-  { name: "PD120", vis: "0x5F", res: "640×496", sec: 127, desc: "Resolusi tinggi HD (mod rasmi SSTV ISS)", aliases: ["pd120", "pd-120", "iss", "hd"] },
-  { name: "PD160", vis: "0x62", res: "512×400", sec: 162, desc: "Resolusi tinggi 512×400", aliases: ["pd160", "pd-160"] },
-  { name: "WraaseSC2180", vis: "0x37", res: "320×256", sec: 183, desc: "RGB kualiti sangat tinggi", aliases: ["sc2180", "sc2-180", "wraase", "wraasesc2180", "wraase180"] },
-  { name: "PD180", vis: "0x60", res: "640×496", sec: 188, desc: "Resolusi maksimum & sangat tajam", aliases: ["pd180", "pd-180", "uhd", "high"] },
-  { name: "ScottieDX", vis: "0x4C", res: "320×256", sec: 270, desc: "DX jarak jauh, paling tahan hingar", aliases: ["sdx", "scottiedx", "scottie-dx", "dx"] },
+  { name: "PD120", vis: "0x5F", res: "640×496", sec: 128, desc: "Resolusi tinggi HD (lalai, paling tajam & mod rasmi SSTV ISS)", aliases: ["pd120", "pd-120", "iss", "hd", "default"] },
+  { name: "MartinM1", vis: "0x2C", res: "320×256", sec: 116, desc: "Standard antarabangsa RGB tulen — warna tepat & tahan hingar", aliases: ["m1", "martin", "martin1", "martinm1", "martin-m1"] },
+  { name: "ScottieS1", vis: "0x3C", res: "320×256", sec: 111, desc: "Klasik radio amatur RGB tulen", aliases: ["s1", "scottie", "scottie1", "scotties1", "scottie-s1"] },
+  { name: "PD180", vis: "0x60", res: "640×496", sec: 189, desc: "Resolusi maksimum 640×496 — sangat tajam & bersih", aliases: ["pd180", "pd-180", "uhd", "high", "max"] },
+  { name: "PD160", vis: "0x62", res: "512×400", sec: 163, desc: "Resolusi tinggi 512×400", aliases: ["pd160", "pd-160"] },
+  { name: "PD90", vis: "0x63", res: "320×256", sec: 92, desc: "Tahan hingar, YCbCr dwi-baris", aliases: ["pd90", "pd-90"] },
+  { name: "Robot72", vis: "0x0C", res: "320×240", sec: 74, desc: "YCbCr 4:2:2 warna penuh", aliases: ["r72", "robot72", "robot-72"] },
+  { name: "ScottieS2", vis: "0x38", res: "320×256", sec: 73, desc: "RGB sederhana, kualiti stabil", aliases: ["s2", "scottie2", "scotties2", "scottie-s2"] },
+  { name: "MartinM2", vis: "0x28", res: "320×256", sec: 60, desc: "RGB sederhana pantas, seimbang laju & jelas", aliases: ["m2", "martin2", "martinm2", "martin-m2"] },
+  { name: "Robot36", vis: "0x08", res: "320×240", sec: 38, desc: "Pantas (~38s) tetapi resolusi warna lebih rendah", aliases: ["r36", "robot", "robot36", "robot-36", "fast", "pantas"] },
+  { name: "WraaseSC2180", vis: "0x37", res: "320×256", sec: 184, desc: "RGB kualiti sangat tinggi", aliases: ["sc2180", "sc2-180", "wraase", "wraasesc2180", "wraase180"] },
+  { name: "ScottieDX", vis: "0x4C", res: "320×256", sec: 271, desc: "DX jarak jauh, paling tahan hingar", aliases: ["sdx", "scottiedx", "scottie-dx", "dx"] },
 ];
 
 const MODE_ALIAS_MAP = new Map();
@@ -116,23 +117,23 @@ function resolveModeName(raw) {
   return MODE_ALIAS_MAP.get(cleaned) || null;
 }
 
-const DEFAULT_SSTV_MODE = resolveModeName(DEFAULT_SSTV_MODE_RAW) || "Robot36";
+const DEFAULT_SSTV_MODE = resolveModeName(DEFAULT_SSTV_MODE_RAW) || "PD120";
 
 const HELP_TEXT = [
-  "📺 *SSTV Encoder — Bot WhatsApp (Tanpa Token)*",
-  "Tukar gambar menjadi audio *SSTV (Slow-Scan Television)*. Apabila audio ini didengari oleh aplikasi SSTV Decoder (seperti *Robot36*, *QSSTV*, *MMSSTV*, *RX-SSTV*), gambar asal akan terhasil semula!",
+  "📺 *SSTV Encoder HD — Bot WhatsApp (Tanpa Token)*",
+  "Tukar gambar menjadi audio *SSTV berkualiti studio* (48 kHz FM selanjar + fail WAV lossless penuh & Voice Note HD 192k). Apabila dimainkan atau dibuka dalam aplikasi SSTV Decoder (*Robot36*, *QSSTV*, *MMSSTV*, *RX-SSTV*), gambar asal akan terhasil semula dengan tajam & tanpa noise!",
   "",
   "*Cara Guna (Group, DM & Self-Chat):*",
-  `• *Reply* mana-mana gambar dengan \`/tvencode\` → Jana audio SSTV (lalai: \`${DEFAULT_SSTV_MODE}\`)`,
+  `• *Reply* mana-mana gambar dengan \`/tvencode\` → Jana audio SSTV HD (lalai: \`${DEFAULT_SSTV_MODE}\`, 640×496)`,
   "• Atau muat naik gambar dengan kapsyen `/tvencode`",
-  "• Pilih mod terus: `/tvencode Robot36`, `/tvencode MartinM1`, `/tvencode ScottieS1`, `/tvencode PD120`",
-  "• Pilihan tambahan: `--wav` (audio WAV tanpa mampatan), `--crop` (isi penuh skrin), `--vox` (nada VOX)",
+  "• Pilih mod: `/tvencode PD120` (HD), `/tvencode MartinM1` (RGB tulen), `/tvencode ScottieS1`, `/tvencode Robot36` (pantas)",
+  "• Pilihan tambahan: `--wav` (fail WAV lossless sahaja), `--ogg` (voice note HD sahaja), `--pad` (bingkai penuh/letterbox), `--vox`",
   "• `/tvmodes` → Lihat senarai penuh semua mod SSTV (resolusi & durasi)",
   "• `/tvmode <mod>` → Tukar mod SSTV lalai bagi chat ini",
   `• \`/masa\` → Semak baki masa sesi anda (had ${SESSION_TTL_MINUTES} minit, auto-logout selepas tamat)`,
   "• `/help` → Papar panduan ini",
   "",
-  "_Auto-Fallback: Jika mod/enjin gagal atau lambat, bot akan bertukar ke mod & enjin sandaran secara automatik._",
+  "_Tip Kualiti Terbaik: Buka fail `.wav` yang dihantar terus ke dalam aplikasi SSTV Decoder (contoh: Robot36 → Import Audio) untuk gambar 100% bersih tanpa sebarang noise mikrofon!_",
 ].join("\n");
 
 const BOT_REPLY_PREFIXES = ["📺", "⚠️", "❌", "✅", "⏱️", "⏳", "🔊"];
@@ -322,8 +323,10 @@ async function encodeImageToSstvAudio(imagePath, opts) {
   const format = opts.format || DEFAULT_AUDIO_FORMAT || "ogg";
   const outExt = format === "wav" ? ".wav" : format === "mp3" ? ".mp3" : ".ogg";
   const outPath = makeTempPath(outExt);
+  const wantWavDoc = Boolean(opts.sendWavDoc) && format !== "wav";
+  const keepWavPath = wantWavDoc ? makeTempPath(".wav") : null;
 
-  const buildCliArgs = (modeName, targetPath, targetFmt, engineName) => {
+  const buildCliArgs = (modeName, targetPath, targetFmt, engineName, wavCompanionPath) => {
     const args = [
       "encode",
       imagePath,
@@ -334,34 +337,42 @@ async function encodeImageToSstvAudio(imagePath, opts) {
       "--engine",
       engineName || "auto",
       "--fit",
-      opts.fit || "pad",
+      opts.fit || "crop",
+      "--sample-rate",
+      "48000",
       "--format",
       targetFmt,
       "--bitrate",
       SSTV_AUDIO_BITRATE,
       "--json",
     ];
+    if (wavCompanionPath) {
+      args.push("--keep-wav", wavCompanionPath);
+    }
     if (opts.vox) args.push("--vox");
     return args;
   };
 
   try {
-    const raw = await runPythonCli(buildCliArgs(opts.mode, outPath, format, opts.engine));
+    const raw = await runPythonCli(buildCliArgs(opts.mode, outPath, format, opts.engine, keepWavPath));
     const parsed = JSON.parse(raw);
     return {
       ...parsed,
       audioPath: parsed.output_path || outPath,
+      wavPath: parsed.wav_path && fs.existsSync(parsed.wav_path) ? parsed.wav_path : null,
       mimetype: parsed.mimetype || (format === "wav" ? "audio/wav" : "audio/ogg; codecs=opus"),
       ptt: Boolean(parsed.ptt),
     };
   } catch (primaryErr) {
     safeUnlink(outPath);
-    // Node-level emergency fallback to Robot36 if primary process crashed/timed out
-    if (String(opts.mode || "").toLowerCase() !== "robot36" || opts.engine !== "auto") {
-      console.warn(`[SSTV Fallback] Percubaan utama (${opts.mode}) gagal (${primaryErr.message}); bertukar ke Robot36...`);
+    safeUnlink(keepWavPath);
+    // Node-level emergency fallback to MartinM1 (pure RGB) if primary heavy mode crashed/timed out
+    if (String(opts.mode || "").toLowerCase() !== "martinm1" || opts.engine !== "auto") {
+      console.warn(`[SSTV Fallback] Percubaan utama (${opts.mode}) gagal (${primaryErr.message}); bertukar ke MartinM1...`);
       const fbPath = makeTempPath(".ogg");
+      const fbWav = wantWavDoc ? makeTempPath(".wav") : null;
       try {
-        const rawFb = await runPythonCli(buildCliArgs("Robot36", fbPath, "ogg", "auto"));
+        const rawFb = await runPythonCli(buildCliArgs("MartinM1", fbPath, "ogg", "auto", fbWav));
         const parsedFb = JSON.parse(rawFb);
         return {
           ...parsedFb,
@@ -369,11 +380,13 @@ async function encodeImageToSstvAudio(imagePath, opts) {
           fallback_used: true,
           fallback_reason: `Percubaan utama (${opts.mode}) gagal: ${primaryErr.message}`,
           audioPath: parsedFb.output_path || fbPath,
+          wavPath: parsedFb.wav_path && fs.existsSync(parsedFb.wav_path) ? parsedFb.wav_path : null,
           mimetype: parsedFb.mimetype || "audio/ogg; codecs=opus",
           ptt: Boolean(parsedFb.ptt),
         };
       } catch (fbErr) {
         safeUnlink(fbPath);
+        safeUnlink(fbWav);
         throw fbErr;
       }
     }
@@ -384,8 +397,9 @@ async function encodeImageToSstvAudio(imagePath, opts) {
 function parseTvEncodeArgs(raw, defaultMode = DEFAULT_SSTV_MODE) {
   const tokens = String(raw || "").trim().split(/\s+/).filter(Boolean);
   let mode = defaultMode;
-  let fit = "pad";
+  let fit = "crop";
   let format = DEFAULT_AUDIO_FORMAT || "ogg";
+  let sendWavDoc = SSTV_SEND_WAV_DOC;
   let vox = false;
   let engine = "auto";
   let explicitModeSet = false;
@@ -414,14 +428,17 @@ function parseTvEncodeArgs(raw, defaultMode = DEFAULT_SSTV_MODE) {
     }
     if (low === "--wav" || low === "wav") {
       format = "wav";
+      sendWavDoc = false;
       continue;
     }
     if (low === "--mp3" || low === "mp3") {
       format = "mp3";
+      sendWavDoc = false;
       continue;
     }
     if (low === "--ogg" || low === "ogg" || low === "--ptt") {
       format = "ogg";
+      sendWavDoc = false;
       continue;
     }
     if (low === "--crop" || low === "crop") {
@@ -450,7 +467,7 @@ function parseTvEncodeArgs(raw, defaultMode = DEFAULT_SSTV_MODE) {
     }
   }
 
-  return { mode, fit, format, vox, engine };
+  return { mode, fit, format, sendWavDoc, vox, engine };
 }
 
 function formatModesText(currentDefault = DEFAULT_SSTV_MODE) {
@@ -471,24 +488,25 @@ function formatModesText(currentDefault = DEFAULT_SSTV_MODE) {
   return lines.join("\n");
 }
 
-function formatEncodeCaption(res) {
+function formatEncodeCaption(res, sentWavCompanion = false) {
   const mime = String(res.mimetype || "");
   const audioLabel = mime.includes("ogg")
-    ? "OGG Opus (Voice Note)"
+    ? `OGG Opus ${SSTV_AUDIO_BITRATE} CBR (Audio HD)`
     : mime.includes("mpeg")
-    ? "MP3 128k"
-    : "WAV PCM 16-bit";
+    ? "MP3 320k"
+    : "WAV PCM 48kHz 16-bit (Lossless)";
   const lines = [
-    "📺 *Audio SSTV Berjaya Dijana*",
+    "📺 *Audio SSTV HD Berjaya Dijana*",
     `• *Mod:* \`${res.mode}\` (VIS \`${res.vis_hex || `0x${Number(res.vis_code || 0).toString(16).toUpperCase().padStart(2, "0")}`}\`)`,
-    `• *Resolusi:* ${res.width}×${res.height} | *Durasi:* ${Number(res.duration_sec || 0).toFixed(1)}s`,
-    `• *Format:* ${audioLabel} | *Enjin:* \`${res.engine || "numpy"}\` (${Number(res.encode_time_sec || 0).toFixed(2)}s)`,
+    `• *Resolusi:* ${res.width}×${res.height} | *Durasi:* ${Number(res.duration_sec || 0).toFixed(1)}s @ ${res.sample_rate || 48000} Hz`,
+    `• *Audio:* ${audioLabel}${sentWavCompanion ? " + Fail WAV Lossless Penuh" : ""}`,
+    `• *Enjin:* \`${res.engine || "numpy"}\` (${Number(res.encode_time_sec || 0).toFixed(2)}s)`,
   ];
   if (res.fallback_used) {
     lines.push(`• *Auto-Tukar Mod/Enjin:* \`${res.requested_mode}\` → \`${res.mode}\``);
   }
   lines.push(
-    "_Mainkan audio ini ke SSTV Decoder (cth: app Robot36, QSSTV, MMSSTV, RX-SSTV) untuk hasilkan gambar semula._"
+    "_Tip Kualiti Cemerlang: Buka terus fail `.wav` ke dalam aplikasi SSTV Decoder (cth: Robot36 / QSSTV / MMSSTV / Web Decoder) untuk gambar 100% bersih tanpa noise mikrofon._"
   );
   return lines.join("\n");
 }
@@ -643,6 +661,7 @@ async function downloadImageWithRetry(sock, downloadableMsg, retries = 2) {
 async function encodeImageAndReply(sock, remoteJid, downloadableMsg, ext, encodeOpts, quoteTarget, session) {
   const tmpImg = makeTempPath(ext);
   let outAudioPath = null;
+  let outWavPath = null;
 
   await sendReaction(sock, quoteTarget, "⏳");
   try {
@@ -653,9 +672,7 @@ async function encodeImageAndReply(sock, remoteJid, downloadableMsg, ext, encode
 
   // If queue is busy or encoding might take a while on Render free tier, inform user gently
   let slowTimer = null;
-  let notifiedSlow = false;
   if (activeEncodes >= MAX_CONCURRENT_ENCODES) {
-    notifiedSlow = true;
     await sendText(
       sock,
       remoteJid,
@@ -665,11 +682,10 @@ async function encodeImageAndReply(sock, remoteJid, downloadableMsg, ext, encode
     ).catch(() => {});
   } else {
     slowTimer = setTimeout(() => {
-      notifiedSlow = true;
       sendText(
         sock,
         remoteJid,
-        `⏳ *Sedang menjana audio SSTV (\`${encodeOpts.mode}\`)...* Sila tunggu sebentar.`,
+        `⏳ *Sedang menjana audio SSTV HD (\`${encodeOpts.mode}\`)...* Sila tunggu sebentar.`,
         quoteTarget,
         session
       ).catch(() => {});
@@ -688,25 +704,71 @@ async function encodeImageAndReply(sock, remoteJid, downloadableMsg, ext, encode
     }
 
     outAudioPath = encoded.audioPath;
-    const audioBuf = fs.readFileSync(outAudioPath);
+    outWavPath = encoded.wavPath && encoded.wavPath !== outAudioPath ? encoded.wavPath : null;
 
-    const sentAudio = await sock.sendMessage(
-      remoteJid,
-      {
-        audio: audioBuf,
-        mimetype: encoded.mimetype,
-        ptt: Boolean(encoded.ptt),
-      },
-      { quoted: quoteTarget }
-    );
-    rememberSentId(session, sentAudio);
+    const audioBuf = fs.readFileSync(outAudioPath);
+    const isPrimaryWav = String(encoded.mimetype || "").includes("wav");
+
+    if (isPrimaryWav) {
+      // Send lossless WAV as downloadable audio document so WhatsApp never strips or fails to play it
+      const wavName = `SSTV_${encoded.mode}_${Date.now()}.wav`;
+      const sentDoc = await sock.sendMessage(
+        remoteJid,
+        {
+          document: audioBuf,
+          mimetype: "audio/wav",
+          fileName: wavName,
+          caption: formatEncodeCaption(encoded, false),
+        },
+        { quoted: quoteTarget }
+      );
+      rememberSentId(session, sentDoc);
+    } else {
+      // 1. Send HD Voice Note (192k CBR Opus audio mode) for instant inline playback
+      const sentAudio = await sock.sendMessage(
+        remoteJid,
+        {
+          audio: audioBuf,
+          mimetype: encoded.mimetype,
+          ptt: Boolean(encoded.ptt),
+        },
+        { quoted: quoteTarget }
+      );
+      rememberSentId(session, sentAudio);
+
+      // 2. Also send FULL Lossless WAV file (48kHz 16-bit PCM) for 100% zero-noise decoding!
+      let sentWavCompanion = false;
+      if (outWavPath && fs.existsSync(outWavPath)) {
+        try {
+          const wavBuf = fs.readFileSync(outWavPath);
+          const wavName = `SSTV_${encoded.mode}_Lossless.wav`;
+          const sentDoc = await sock.sendMessage(
+            remoteJid,
+            {
+              document: wavBuf,
+              mimetype: "audio/wav",
+              fileName: wavName,
+              caption: formatEncodeCaption(encoded, true),
+            },
+            { quoted: quoteTarget }
+          );
+          rememberSentId(session, sentDoc);
+          sentWavCompanion = true;
+        } catch (wavErr) {
+          console.warn("[SSTV WAV Companion Warning]", wavErr?.message || wavErr);
+        }
+      }
+
+      if (!sentWavCompanion) {
+        await sendText(sock, remoteJid, formatEncodeCaption(encoded, false), undefined, session);
+      }
+    }
 
     if (session) {
       session.stats.encoded += 1;
       if (session.connectedAt !== null) saveSessionMeta(session);
     }
 
-    await sendText(sock, remoteJid, formatEncodeCaption(encoded), undefined, session);
     await sendReaction(sock, quoteTarget, "✅");
   } catch (err) {
     if (slowTimer) {
@@ -726,6 +788,7 @@ async function encodeImageAndReply(sock, remoteJid, downloadableMsg, ext, encode
     if (slowTimer) clearTimeout(slowTimer);
     safeUnlink(tmpImg);
     safeUnlink(outAudioPath);
+    safeUnlink(outWavPath);
     try {
       if (typeof sock.sendPresenceUpdate === "function") {
         sock.sendPresenceUpdate("paused", remoteJid).catch(() => {});

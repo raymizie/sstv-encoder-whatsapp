@@ -54,19 +54,24 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_enc.add_argument(
         "--fit",
-        default="pad",
-        choices=("pad", "crop", "stretch"),
-        help="Cara muatkan nisbah aspek gambar: pad (letterbox), crop, stretch (default: pad)",
+        default="crop",
+        choices=("crop", "pad", "stretch"),
+        help="Cara muatkan nisbah aspek gambar: crop (penuh bingkai), pad (letterbox), stretch (default: crop)",
     )
-    p_enc.add_argument("--sample-rate", type=int, default=44100, help="Kadar sampel Hz (default: 44100)")
+    p_enc.add_argument("--sample-rate", type=int, default=48000, help="Kadar sampel Hz (default: 48000)")
     p_enc.add_argument("--vox", action="store_true", help="Sertakan nada VOX di permulaan audio")
     p_enc.add_argument(
         "--format",
         default="wav",
         choices=("wav", "ogg", "mp3"),
-        help="Format audio akhir: wav, ogg (Opus audio mode untuk WhatsApp), mp3 (default: wav)",
+        help="Format audio akhir: wav (lossless), ogg (Opus 192k CBR audio), mp3 (320k) (default: wav)",
     )
-    p_enc.add_argument("--bitrate", default="64k", help="Bitrate untuk ogg/mp3 (default: 64k)")
+    p_enc.add_argument("--bitrate", default="192k", help="Bitrate untuk ogg/mp3 (default: 192k)")
+    p_enc.add_argument(
+        "--keep-wav",
+        default=None,
+        help="Pilihan: simpan juga fail WAV lossless (tanpa mampatan) di laluan ini apabila --format ogg/mp3",
+    )
     p_enc.add_argument("--no-fallback", action="store_true", help="Matikan tukar mod/enjin automatik")
     p_enc.add_argument("--json", action="store_true", dest="as_json", help="Paparkan output dalam format JSON")
 
@@ -102,7 +107,13 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         out_path = Path(args.output)
         target_fmt = args.format.lower()
-        wav_target = out_path if target_fmt == "wav" else out_path.with_suffix(".tmp.wav")
+        keep_wav_path = Path(args.keep_wav) if args.keep_wav else None
+        if target_fmt == "wav":
+            wav_target = out_path
+        elif keep_wav_path is not None:
+            wav_target = keep_wav_path
+        else:
+            wav_target = out_path.with_suffix(".tmp.wav")
 
         opts = EncodeOptions(
             mode=effective_mode,
@@ -138,17 +149,18 @@ def main(argv: Sequence[str] | None = None) -> int:
                 bitrate=args.bitrate,
             )
             if converted_path != wav_target:
-                try:
-                    wav_target.unlink(missing_ok=True)
-                except OSError:
-                    pass
+                if keep_wav_path is None:
+                    try:
+                        wav_target.unlink(missing_ok=True)
+                    except OSError:
+                        pass
                 final_path = converted_path
             else:
-                # Conversion failed; keep WAV at requested output path if needed
                 final_path = wav_target
 
         payload = result.to_dict()
         payload["output_path"] = str(final_path)
+        payload["wav_path"] = str(wav_target) if wav_target.is_file() else None
         payload["mimetype"] = final_mime
         payload["ptt"] = final_ptt
         payload["file_size_bytes"] = final_path.stat().st_size if final_path.is_file() else result.file_size_bytes

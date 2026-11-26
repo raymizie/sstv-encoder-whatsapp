@@ -6,11 +6,13 @@ services:
     healthCheckPath: /health
     envVars:
       - key: DEFAULT_SSTV_MODE
-        value: "Robot36"
+        value: "PD120"
       - key: SSTV_AUDIO_FORMAT
         value: "ogg"
       - key: SSTV_AUDIO_BITRATE
-        value: "64k"
+        value: "192k"
+      - key: SSTV_SEND_WAV_DOC
+        value: "true"
       - key: MAX_CONCURRENT_ENCODES
         value: "2"
       - key: MAX_SESSIONS

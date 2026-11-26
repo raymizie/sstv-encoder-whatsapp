@@ -11,14 +11,14 @@ from ..modes import DEFAULT_MODE, list_modes, resolve_mode_name
 
 HELP_TEXT = (
     f"📺 *SSTV Encoder v{__version__}*\n"
-    "Tukar gambar menjadi fail audio **SSTV (Slow-Scan Television)**. "
-    "Apabila audio ini dimainkan ke aplikasi SSTV Decoder (Robot36, QSSTV, MMSSTV, RX-SSTV), "
-    "gambar asal akan terhasil semula!\n\n"
+    "Tukar gambar menjadi fail audio **SSTV HD (Slow-Scan Television)** berkualiti studio. "
+    "Apabila audio ini dimainkan atau dibuka dalam aplikasi SSTV Decoder (Robot36, QSSTV, MMSSTV, RX-SSTV), "
+    "gambar asal akan terhasil semula dengan tajam dan jelas!\n\n"
     "*Cara Guna:*\n"
-    "• *Reply* mana-mana gambar dengan `/tvencode` → Jana audio SSTV (lalai: `Robot36`, ~37s)\n"
+    f"• *Reply* mana-mana gambar dengan `/tvencode` → Jana audio SSTV HD (lalai: `{DEFAULT_MODE}`, 640×496)\n"
     "• Atau hantar gambar bersama kapsyen `/tvencode`\n"
-    "• Pilih mod: `/tvencode MartinM1`, `/tvencode ScottieS1`, `/tvencode PD120`, `/tvencode Robot36`\n"
-    "• Pilihan tambahan: `--wav` (fail WAV tanpa mampatan), `--crop` (penuh skrin), `--vox` (nada VOX)\n"
+    "• Pilih mod: `/tvencode PD120` (HD), `/tvencode MartinM1` (RGB tulen), `/tvencode ScottieS1`, `/tvencode Robot36` (pantas)\n"
+    "• Pilihan tambahan: `--wav` (WAV lossless sahaja), `--ogg` (voice note HD sahaja), `--pad` (kekalkan bingkai penuh tanpa potong), `--vox`\n"
     "• `/tvmodes` → Senarai semua mod SSTV (resolusi & durasi)\n"
     "• `/tvmode <mod>` → Tetapkan mod SSTV lalai untuk chat ini\n"
     "• `/help` → Papar panduan ini"
@@ -28,8 +28,8 @@ HELP_TEXT = (
 @dataclass
 class TvEncodeCommand:
     mode: str = DEFAULT_MODE
-    fit_mode: str = "pad"
-    audio_format: str = "ogg"  # "ogg" | "wav" | "mp3"
+    fit_mode: str = "crop"
+    audio_format: str = "wav"  # "wav" (lossless) | "ogg" (192k CBR) | "mp3"
     vox: bool = False
     engine: str = "auto"
     requested_raw_mode: str | None = None
@@ -84,8 +84,8 @@ def parse_tvencode_args(raw_args: str, default_mode: str = DEFAULT_MODE) -> TvEn
             tokens = raw_args.split()
 
     mode = default_mode
-    fit_mode = "pad"
-    audio_format = "ogg"
+    fit_mode = "crop"
+    audio_format = "wav"
     vox = False
     engine = "auto"
     requested_raw_mode: str | None = None

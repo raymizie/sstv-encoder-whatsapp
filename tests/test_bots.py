@@ -88,7 +88,7 @@ def test_telegram_bot_reply_tvencode_and_caption():
     fast_enc = SSTVEncoder(EncodeOptions(sample_rate=22050))
     bot = TelegramSSTVBot(TelegramConfig(bot_token="123:TEST"), encoder=fast_enc, session=mock_session)  # type: ignore[arg-type]
 
-    # 1. Reply `/tvencode --wav` to a photo
+    # 1. Reply `/tvencode --wav` to a photo (default mode = PD120)
     bot.process_update(
         {
             "update_id": 1,
@@ -105,7 +105,7 @@ def test_telegram_bot_reply_tvencode_and_caption():
     )
     audio_calls = [c for c in mock_session.calls if c[1].endswith("/sendAudio")]
     assert len(audio_calls) == 1
-    assert "Robot36" in audio_calls[0][2]["data"]["caption"]
+    assert "PD120" in audio_calls[0][2]["data"]["caption"]
 
     # 2. Send photo directly with caption `/tvencode MartinM2 --wav`
     bot.process_update(
@@ -194,7 +194,7 @@ def test_whatsapp_meta_reply_tvencode():
         for c in mock_session.calls
         if c[0] == "POST" and c[1].endswith("/PHONE_456/messages") and c[2]["json"].get("type") == "text"
     ]
-    assert any("Robot36" in t for t in sent_texts)
+    assert any("PD120" in t for t in sent_texts)
 
 
 def test_whatsapp_twilio_image_to_sstv():

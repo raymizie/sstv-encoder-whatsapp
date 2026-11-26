@@ -13,17 +13,13 @@ Projek ini mengekalkan aliran kerja penuh bot WhatsApp tanpa token (imbas kod QR
 ## Ciri Utama Enjin SSTV Encoder
 
 - **12 Mod SSTV Standard (Spesifikasi Dayton Paper)**:
-  - `Robot36` *(lalai, ~37s, 320×240 warna — pantas & paling serasi di WhatsApp)*
-  - `MartinM2` (~59s), `ScottieS2` (~72s), `Robot72` (~73s), `PD90` (~91s)
-  - `ScottieS1` (~111s), `MartinM1` (~115s — standard HF antarabangsa)
-  - `PD120` (~127s, 640×496 — mod rasmi SSTV ISS / HD), `PD160` (~162s), `WraaseSC2180` (~183s), `PD180` (~188s), `ScottieDX` (~270s)
-- **Enjin Berbilang & Auto-Fallback (Tukar Mod/Enjin Automatik)**:
-  - **Enjin Utama (`numpy`)**: Sintesis FM selanjar fasa (*phase-continuous*) tanpa hanyutan masa (*zero-drift*), penstriman rendah RAM (< 10 MB, selamat untuk Render Free Tier), siap dalam ~0.2–0.5 saat!
-  - **Enjin Sandaran (`pysstv`)**: Mengintegrasikan pustaka sumber terbuka [`dnet/pySSTV`](https://github.com/dnet/pySSTV) sebagai enjin sandaran automatik jika enjin utama gagal atau dipilih melalui `--engine pysstv`.
-  - **Auto-Tukar Mod & Format**: Jika mod/enjin gagal, ia bertukar automatik melalui rantai sandaran (`mod diminta` → `Robot36` → `MartinM2` → `MartinM1` → `ScottieS1`) serta format audio (`OGG Opus -application audio` → `MP3 128k` → `WAV PCM 16-bit`).
-- **Audio Mesra Decoder di WhatsApp**:
-  - Voice note `.ogg` dikod menggunakan FFmpeg `-c:a libopus -application audio -b:a 64k -ar 48000` (mod `audio`/CELT, bukan `voip`) supaya nada SSTV 1200–2300 Hz kekal tajam dan mudah dinyahkod.
-  - Tambah `--wav` pada `/tvencode --wav` jika mahu fail `.wav` tanpa mampatan.
+  - `PD120` *(lalai, ~128s, 640×496 HD — mod rasmi SSTV ISS, gambar paling tajam & bersih!)*
+  - `MartinM1` (~116s, 320×256 RGB tulen — warna paling tepat & tahan hingar)
+  - `ScottieS1` (~111s), `PD180` (~189s, 640×496), `PD160` (~163s), `PD90` (~92s), `Robot72` (~74s), `ScottieS2` (~73s), `MartinM2` (~60s), `Robot36` (~38s pantas), `WraaseSC2180` (~184s), `ScottieDX` (~271s)
+- **Audio Kualiti Studio Tanpa Noise**:
+  - Sintesis FM 48,000 Hz selanjar fasa (*phase-continuous*) dengan **interpolasi linear sub-sampel** (hapuskan bunyi *staircase FM splatter* & *ringing*) serta **400 ms senyap permulaan** (*lead-in*) supaya pemain audio & decoder tidak terpotong header VIS.
+  - Di WhatsApp, bot menghantar **kedua-duanya**: **Voice Note HD** (`OGG Opus 192k CBR -application audio`, main terus 1 klik) **dan** fail **WAV Lossless penuh** (48 kHz 16-bit PCM tanpa mampatan) untuk dibuka terus ke dalam aplikasi SSTV Decoder (Robot36 / QSSTV / MMSSTV / Web Decoder) bagi gambar **100% bersih tanpa noise mikrofon**.
+  - Bingkai gambar penuh (`crop` lalai) tanpa palang hitam membazir resolusi (guna `--pad` jika mahu *letterbox*).
 
 ---
 

@@ -40,14 +40,21 @@ async function runTests() {
   assert.strictEqual(bot.resolveModeName("iss"), "PD120");
   assert.strictEqual(bot.resolveModeName("unknown"), null);
 
-  const parsed = bot.parseTvEncodeArgs("pd120 --wav --crop --vox", "Robot36");
+  const parsed = bot.parseTvEncodeArgs("pd120 --wav --crop --vox", "PD120");
   assert.deepStrictEqual(parsed, {
     mode: "PD120",
     fit: "crop",
     format: "wav",
+    sendWavDoc: false,
     vox: true,
     engine: "auto",
   });
+
+  // Default /tvencode uses PD120 HD, full-frame crop, and sends lossless WAV companion!
+  const parsedDefault = bot.parseTvEncodeArgs("", "PD120");
+  assert.strictEqual(parsedDefault.mode, "PD120");
+  assert.strictEqual(parsedDefault.fit, "crop");
+  assert.strictEqual(parsedDefault.sendWavDoc, true);
 
   // 2. Image extraction (imageMessage, documentMessage, stickerMessage, viewOnce)
   assert.deepStrictEqual(
