@@ -54,19 +54,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_enc.add_argument(
         "--fit",
-        default="crop",
-        choices=("crop", "pad", "stretch"),
-        help="Cara muatkan nisbah aspek gambar: crop (penuh bingkai), pad (letterbox), stretch (default: crop)",
+        default="pad",
+        choices=("pad", "crop", "stretch"),
+        help="Cara muatkan nisbah aspek gambar: pad (gambar lengkap tanpa potong), crop, stretch (default: pad)",
     )
-    p_enc.add_argument("--sample-rate", type=int, default=48000, help="Kadar sampel Hz (default: 48000)")
-    p_enc.add_argument("--vox", action="store_true", help="Sertakan nada VOX di permulaan audio")
+    p_enc.add_argument("--sample-rate", type=int, default=44100, help="Kadar sampel Hz (default: 44100)")
+    p_enc.add_argument("--vox", action="store_true", default=True, help="Sertakan nada VOX di permulaan (default: aktif)")
+    p_enc.add_argument("--no-vox", action="store_false", dest="vox", help="Matikan nada VOX permulaan")
     p_enc.add_argument(
         "--format",
         default="wav",
         choices=("wav", "ogg", "mp3"),
-        help="Format audio akhir: wav (lossless), ogg (Opus 192k CBR audio), mp3 (320k) (default: wav)",
+        help="Format audio akhir: wav (lossless), ogg (Opus 128k audio), mp3 (320k) (default: wav)",
     )
-    p_enc.add_argument("--bitrate", default="192k", help="Bitrate untuk ogg/mp3 (default: 192k)")
+    p_enc.add_argument("--bitrate", default="128k", help="Bitrate untuk ogg/mp3 (default: 128k)")
     p_enc.add_argument(
         "--keep-wav",
         default=None,

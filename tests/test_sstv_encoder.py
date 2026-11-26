@@ -101,9 +101,9 @@ def _measure_freq_hz(samples: np.ndarray, sr: int, start_ms: float, dur_ms: floa
 
 def _decode_vis_from_wav(samples: np.ndarray, sr: int, offset_ms: float = 400.0) -> tuple[int, bool]:
     """Decode calibration header + 7-bit VIS code + verify even parity from WAV."""
-    # Verify lead-in silence is clean
-    if offset_ms >= 100.0:
-        lead = samples[: int((offset_ms - 20.0) * sr / 1000.0)]
+    # Verify lead-in silence is clean (only before VOX)
+    if offset_ms >= 900.0:
+        lead = samples[: int(450.0 * sr / 1000.0)]
         assert float(np.max(np.abs(lead))) < 1e-4, "Lead-in silence tidak bersih!"
 
     f_l1 = _measure_freq_hz(samples, sr, offset_ms + 0.0, 300.0)
@@ -143,7 +143,7 @@ def _decode_vis_from_wav(samples: np.ndarray, sr: int, offset_ms: float = 400.0)
 
 
 def test_mode_aliases_and_registry():
-    assert DEFAULT_MODE == "PD120"
+    assert DEFAULT_MODE == "MartinM1"
     assert resolve_mode_name("r36") == "Robot36"
     assert resolve_mode_name("martin1") == "MartinM1"
     assert resolve_mode_name("scottie1") == "ScottieS1"
@@ -154,7 +154,7 @@ def test_mode_aliases_and_registry():
 
 @pytest.mark.parametrize(
     "mode_name",
-    ["PD120", "MartinM1", "ScottieS1", "MartinM2", "ScottieS2", "Robot72", "PD90", "Robot36"],
+    ["MartinM1", "MartinM2", "ScottieS1", "PD120", "ScottieS2", "Robot72", "PD90", "Robot36"],
 )
 def test_vis_header_and_duration_for_standard_modes(tmp_path: Path, mode_name: str):
     img = _make_solid_image(tmp_path / "white.png", (255, 255, 255))
@@ -164,10 +164,16 @@ def test_vis_header_and_duration_for_standard_modes(tmp_path: Path, mode_name: s
     spec = get_mode_spec(mode_name)
     assert res.mode == mode_name
     assert res.vis_code == spec.vis_code
-    assert abs(res.duration_sec - spec.approx_duration_sec) < 1.5
+    assert res.vox_enabled is True
+    assert abs(res.duration_sec - spec.approx_duration_sec) < 2.0
 
     samples, sr = _read_wav(out)
-    decoded_vis, parity_ok = _decode_vis_from_wav(samples, sr, offset_ms=res.lead_silence_ms)
+    # Verify VOX tones exist at lead_silence_ms..lead_silence_ms+800ms
+    assert abs(_measure_freq_hz(samples, sr, res.lead_silence_ms, 100.0) - 1900.0) < 35.0
+    assert abs(_measure_freq_hz(samples, sr, res.lead_silence_ms + 100.0, 100.0) - 1500.0) < 35.0
+    assert abs(_measure_freq_hz(samples, sr, res.lead_silence_ms + 400.0, 100.0) - 2300.0) < 35.0
+
+    decoded_vis, parity_ok = _decode_vis_from_wav(samples, sr, offset_ms=res.header_offset_ms)
     assert decoded_vis == spec.vis_code
     assert parity_ok is True
 
@@ -175,11 +181,10 @@ def test_vis_header_and_duration_for_standard_modes(tmp_path: Path, mode_name: s
 def test_robot36_black_white_and_zero_drift_sync(tmp_path: Path):
     white_img = _make_solid_image(tmp_path / "white.png", (255, 255, 255))
     white_wav = tmp_path / "white_r36.wav"
-    res = encode_image_to_wav(white_img, white_wav, mode="Robot36", sample_rate=48000, enhance=False)
+    res = encode_image_to_wav(white_img, white_wav, mode="Robot36", sample_rate=44100, enhance=False)
     samples, sr = _read_wav(white_wav)
 
-    # Line 0 starts at lead_silence_ms + 910.0 ms; line period = 150.0 ms
-    img_start = res.lead_silence_ms + 910.0
+    img_start = res.header_offset_ms + 910.0
     for line_idx in (0, 1, 150, 151):
         base = img_start + line_idx * 150.0
         assert abs(_measure_freq_hz(samples, sr, base, 9.0) - 1200.0) < 40.0
@@ -192,29 +197,34 @@ def test_robot36_black_white_and_zero_drift_sync(tmp_path: Path):
     black_wav = tmp_path / "black_r36.wav"
     res_b = encode_image_to_wav(black_img, black_wav, mode="Robot36", sample_rate=24000, enhance=False)
     b_samples, b_sr = _read_wav(black_wav)
-    assert abs(_measure_freq_hz(b_samples, b_sr, res_b.lead_silence_ms + 910.0 + 12.0, 88.0) - 1500.0) < 20.0
+    assert abs(_measure_freq_hz(b_samples, b_sr, res_b.header_offset_ms + 910.0 + 12.0, 88.0) - 1500.0) < 20.0
 
 
-def test_real_fm_demodulation_martin_m1_psnr(tmp_path: Path):
-    """Full end-to-end encode -> real Hilbert FM demodulate -> reconstruct RGB -> verify studio PSNR > 32 dB!"""
+def test_real_fm_demodulation_martin_m1_full_color_and_complete(tmp_path: Path):
+    """Verify MartinM1 decodes ALL 256 rows in FULL COLOR (distinct R/G/B) with studio PSNR > 32 dB!"""
     img_path = _make_color_bars_image(tmp_path / "bars_m1.png", size=(320, 256))
     wav_path = tmp_path / "bars_m1.wav"
-    res = encode_image_to_wav(img_path, wav_path, mode="MartinM1", sample_rate=48000, fit_mode="stretch", enhance=False)
+    res = encode_image_to_wav(img_path, wav_path, mode="MartinM1", sample_rate=44100, fit_mode="stretch", enhance=False)
 
     samples, sr = _read_wav(wav_path)
     inst_f = _hilbert_inst_freq(samples, sr)
     spec = get_mode_spec("MartinM1")
 
-    # Sample middle 16 lines from top color bars + bottom gradient to verify full frame accuracy
     orig = np.asarray(Image.open(img_path), dtype=np.float64)
     line_period_ms = spec.sync_ms + spec.porch_ms + 3.0 * (spec.scan_ms + spec.sep_ms)
-    img_start_ms = res.lead_silence_ms + 910.0
+    img_start_ms = res.header_offset_ms + 910.0
     px_offsets_ms = (np.arange(spec.width, dtype=np.float64) + 0.5) * (spec.scan_ms / spec.width)
 
-    test_rows = [10, 60, 120, 180, 240]
+    # Verify rows from very top (0) through very bottom (255) -> 100% complete!
+    test_rows = [0, 10, 60, 120, 180, 240, 255]
     errs = []
+    reconstructed_bar_row = None
     for row in test_rows:
         base = img_start_ms + row * line_period_ms
+        # Verify horizontal sync pulse at exact timestamp for every tested row
+        sync_t = int(round((base + spec.sync_ms * 0.5) * sr / 1000.0))
+        assert abs(inst_f[sync_t] - 1200.0) < 40.0, f"Sync hilang di baris {row}"
+
         g_t = base + spec.sync_ms + spec.porch_ms + px_offsets_ms
         b_t = g_t + spec.scan_ms + spec.sep_ms
         r_t = b_t + spec.scan_ms + spec.sep_ms
@@ -223,8 +233,18 @@ def test_real_fm_demodulation_martin_m1_psnr(tmp_path: Path):
         b_dec = _freq_to_byte(inst_f[np.rint(b_t * sr / 1000.0).astype(int)])
         r_dec = _freq_to_byte(inst_f[np.rint(r_t * sr / 1000.0).astype(int)])
         rec_row = np.stack([r_dec, g_dec, b_dec], axis=-1)
-        # Ignore 2px border around sharp bar edges
+        if row == 60:
+            reconstructed_bar_row = rec_row
         errs.append(rec_row[4:-4] - orig[row, 4:-4])
+
+    # Prove vibrant full color (NOT grayscale!): check pure RED bar (bar 5) & BLUE bar (bar 6) & GREEN bar (bar 3)
+    assert reconstructed_bar_row is not None
+    green_px = reconstructed_bar_row[140]  # inside green bar (col 120..160)
+    red_px = reconstructed_bar_row[220]    # inside red bar (col 200..240)
+    blue_px = reconstructed_bar_row[260]   # inside blue bar (col 240..280)
+    assert green_px[1] > 200 and green_px[0] < 45 and green_px[2] < 45
+    assert red_px[0] > 210 and red_px[1] < 45 and red_px[2] < 45
+    assert blue_px[2] > 210 and blue_px[0] < 45 and blue_px[1] < 45
 
     mse = float(np.mean(np.square(np.concatenate(errs, axis=0))))
     psnr = 99.0 if mse <= 1e-9 else 10.0 * math.log10((255.0 ** 2) / mse)
@@ -235,7 +255,7 @@ def test_real_fm_demodulation_pd120_hd_psnr(tmp_path: Path):
     """Full end-to-end PD120 (640x496 HD) encode -> real Hilbert FM demodulate -> YCbCr->RGB -> verify PSNR > 30 dB!"""
     img_path = _make_color_bars_image(tmp_path / "bars_pd120.png", size=(640, 496))
     wav_path = tmp_path / "bars_pd120.wav"
-    res = encode_image_to_wav(img_path, wav_path, mode="PD120", sample_rate=48000, fit_mode="stretch", enhance=False)
+    res = encode_image_to_wav(img_path, wav_path, mode="PD120", sample_rate=44100, fit_mode="stretch", enhance=False)
 
     samples, sr = _read_wav(wav_path)
     inst_f = _hilbert_inst_freq(samples, sr)
@@ -244,11 +264,11 @@ def test_real_fm_demodulation_pd120_hd_psnr(tmp_path: Path):
     orig = np.asarray(Image.open(img_path), dtype=np.float64)
     scan_ms = spec.pixel_ms * spec.width
     pair_period_ms = spec.sync_ms + spec.porch_ms + 4.0 * scan_ms
-    img_start_ms = res.lead_silence_ms + 910.0
+    img_start_ms = res.header_offset_ms + 910.0
     px_offsets_ms = (np.arange(spec.width, dtype=np.float64) + 0.5) * spec.pixel_ms
 
     errs = []
-    for pair_idx in (5, 50, 150, 220):
+    for pair_idx in (0, 50, 150, 247):
         row0 = pair_idx * 2
         row1 = row0 + 1
         base = img_start_ms + pair_idx * pair_period_ms

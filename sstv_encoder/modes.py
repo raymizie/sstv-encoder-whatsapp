@@ -28,26 +28,10 @@ class SSTVModeSpec:
     aliases: tuple[str, ...] = ()
 
 
-# Default to PD120 (640x496 HD, ISS official standard) for sharp, studio-clean images
-DEFAULT_MODE = "PD120"
+# Default to MartinM1 (320x256 PURE RGB) — 100% full color & supported by EVERY SSTV decoder!
+DEFAULT_MODE = "MartinM1"
 
 SSTV_MODES: dict[str, SSTVModeSpec] = {
-    "PD120": SSTVModeSpec(
-        name="PD120",
-        vis_code=0x5F,
-        width=640,
-        height=496,
-        family="pd",
-        color_space="YCbCr",
-        approx_duration_sec=127.7,
-        sync_ms=20.0,
-        porch_ms=2.08,
-        scan_ms=121.600,
-        pixel_ms=0.190,
-        pysstv_class="PD120",
-        description="Resolusi tinggi HD 640×496 (~127s) — lalai, paling tajam & mod rasmi SSTV ISS",
-        aliases=("pd120", "pd-120", "pd_120", "iss", "hd", "default"),
-    ),
     "MartinM1": SSTVModeSpec(
         name="MartinM1",
         vis_code=0x2C,
@@ -55,14 +39,30 @@ SSTV_MODES: dict[str, SSTVModeSpec] = {
         height=256,
         family="martin",
         color_space="RGB",
-        approx_duration_sec=115.9,
+        approx_duration_sec=116.5,
         sync_ms=4.862,
         porch_ms=0.572,
         scan_ms=146.432,
         sep_ms=0.572,
         pysstv_class="MartinM1",
-        description="Standard antarabangsa RGB tulen (~116s), 320×256 — warna paling tepat & tahan hingar",
-        aliases=("m1", "martin", "martin1", "martinm1", "martin-m1", "martin_m1"),
+        description="Standard antarabangsa RGB tulen (~116s), 320×256 — lalai, warna penuh & serasi 100% semua decoder",
+        aliases=("m1", "martin", "martin1", "martinm1", "martin-m1", "martin_m1", "default"),
+    ),
+    "MartinM2": SSTVModeSpec(
+        name="MartinM2",
+        vis_code=0x28,
+        width=320,
+        height=256,
+        family="martin",
+        color_space="RGB",
+        approx_duration_sec=60.3,
+        sync_ms=4.862,
+        porch_ms=0.572,
+        scan_ms=73.216,
+        sep_ms=0.572,
+        pysstv_class="MartinM2",
+        description="RGB tulen pantas (~60s), 320×256 — 2× lebih laju & tetap warna penuh",
+        aliases=("m2", "martin2", "martinm2", "martin-m2", "martin_m2"),
     ),
     "ScottieS1": SSTVModeSpec(
         name="ScottieS1",
@@ -71,14 +71,30 @@ SSTV_MODES: dict[str, SSTVModeSpec] = {
         height=256,
         family="scottie",
         color_space="RGB",
-        approx_duration_sec=111.2,
+        approx_duration_sec=111.8,
         sync_ms=9.0,
         porch_ms=1.5,
         scan_ms=138.240,
         sep_ms=1.5,
         pysstv_class="ScottieS1",
-        description="Klasik RGB tulen (~111s), 320×256 — sangat popular di radio amatur",
+        description="Klasik RGB tulen (~112s), 320×256 — sangat popular di radio amatur",
         aliases=("s1", "scottie", "scottie1", "scotties1", "scottie-s1", "scottie_s1"),
+    ),
+    "PD120": SSTVModeSpec(
+        name="PD120",
+        vis_code=0x5F,
+        width=640,
+        height=496,
+        family="pd",
+        color_space="YCbCr",
+        approx_duration_sec=128.3,
+        sync_ms=20.0,
+        porch_ms=2.08,
+        scan_ms=121.600,
+        pixel_ms=0.190,
+        pysstv_class="PD120",
+        description="Resolusi tinggi HD 640×496 (~128s) — mod ISS (pastikan decoder sokong PD120)",
+        aliases=("pd120", "pd-120", "pd_120", "iss", "hd"),
     ),
     "PD180": SSTVModeSpec(
         name="PD180",
@@ -153,7 +169,7 @@ SSTV_MODES: dict[str, SSTVModeSpec] = {
         height=256,
         family="scottie",
         color_space="RGB",
-        approx_duration_sec=72.7,
+        approx_duration_sec=73.3,
         sync_ms=9.0,
         porch_ms=1.5,
         scan_ms=88.064,
@@ -161,22 +177,6 @@ SSTV_MODES: dict[str, SSTVModeSpec] = {
         pysstv_class="ScottieS2",
         description="Sederhana (~73s), 320×256 RGB — kualiti baik & stabil",
         aliases=("s2", "scottie2", "scotties2", "scottie-s2", "scottie_s2"),
-    ),
-    "MartinM2": SSTVModeSpec(
-        name="MartinM2",
-        vis_code=0x28,
-        width=320,
-        height=256,
-        family="martin",
-        color_space="RGB",
-        approx_duration_sec=59.7,
-        sync_ms=4.862,
-        porch_ms=0.572,
-        scan_ms=73.216,
-        sep_ms=0.572,
-        pysstv_class="MartinM2",
-        description="RGB sederhana pantas (~60s), 320×256 — seimbang laju & jelas",
-        aliases=("m2", "martin2", "martinm2", "martin-m2", "martin_m2"),
     ),
     "Robot36": SSTVModeSpec(
         name="Robot36",
@@ -229,8 +229,8 @@ SSTV_MODES: dict[str, SSTVModeSpec] = {
     ),
 }
 
-# Automatic fallback order if a requested mode fails to encode (high quality first)
-FALLBACK_MODE_ORDER: tuple[str, ...] = ("PD120", "MartinM1", "MartinM2", "Robot36")
+# Automatic fallback order if a requested mode fails to encode (universal pure-RGB first!)
+FALLBACK_MODE_ORDER: tuple[str, ...] = ("MartinM1", "MartinM2", "ScottieS1", "Robot36")
 
 _ALIAS_MAP: dict[str, str] = {}
 for _mode_name, _spec in SSTV_MODES.items():

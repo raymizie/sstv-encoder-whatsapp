@@ -42,11 +42,11 @@ def test_cli_encode_wav_and_unknown_mode_fallback(tmp_path: Path, capsys):
     assert payload["fallback_used"] is False
     assert out_wav.is_file()
 
-    # Unknown mode automatically falls back to default (PD120)
+    # Unknown mode automatically falls back to default (MartinM1)
     out_fb = tmp_path / "fb.wav"
     rc_fb = main(["encode", str(img), "-o", str(out_fb), "--mode", "NonExistentMode99", "--sample-rate", "24000", "--json"])
     assert rc_fb == 0
     fb_payload = json.loads(capsys.readouterr().out)
-    assert fb_payload["mode"] == "PD120"
+    assert fb_payload["mode"] == "MartinM1"
     assert fb_payload["fallback_used"] is True
     assert out_fb.is_file()

@@ -14,14 +14,14 @@ def prepare_sstv_image(
     image_path: str | Path,
     target_width: int,
     target_height: int,
-    fit_mode: str = "crop",
+    fit_mode: str = "pad",
     enhance: bool = True,
 ) -> Image.Image:
     """Open an image file and resize it cleanly to (target_width, target_height) in RGB.
 
     fit_mode:
-    - "crop": Fill 100% of the SSTV frame cleanly with zero black bars (default).
-    - "pad": Preserve entire image aspect ratio with black letterboxing.
+    - "pad": Preserve 100% of the entire image without cropping anything (default).
+    - "crop": Fill 100% of the SSTV frame by center-cropping edges.
     - "stretch": Stretch directly to exact target dimensions.
     """
     path = Path(image_path)
@@ -44,18 +44,18 @@ def prepare_sstv_image(
         raise ImagePrepError(f"Gagal membaca gambar '{path.name}': {exc}") from exc
 
     resample = getattr(Image, "Resampling", Image).LANCZOS
-    mode = (fit_mode or "crop").strip().lower()
+    mode = (fit_mode or "pad").strip().lower()
 
-    if mode == "pad":
-        resized = ImageOps.pad(
-            rgb, (target_width, target_height), method=resample, color=(0, 0, 0), centering=(0.5, 0.5)
+    if mode == "crop":
+        resized = ImageOps.fit(
+            rgb, (target_width, target_height), method=resample, centering=(0.5, 0.5)
         )
     elif mode == "stretch":
         resized = rgb.resize((target_width, target_height), resample=resample)
     else:
-        # Default "crop": full-frame crisp image without wasting SSTV scanlines on black bars
-        resized = ImageOps.fit(
-            rgb, (target_width, target_height), method=resample, centering=(0.5, 0.5)
+        # Default "pad": 100% of the original image preserved (nothing cut off!)
+        resized = ImageOps.pad(
+            rgb, (target_width, target_height), method=resample, color=(0, 0, 0), centering=(0.5, 0.5)
         )
 
     if enhance:

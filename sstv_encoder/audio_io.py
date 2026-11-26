@@ -34,18 +34,18 @@ def convert_wav_for_chat(
     wav_path: str | Path,
     target_format: str = "ogg",
     output_path: str | Path | None = None,
-    bitrate: str = "192k",
+    bitrate: str = "128k",
     timeout_sec: int = 120,
 ) -> tuple[Path, str, bool]:
     """Convert SSTV WAV to a chat-friendly audio format with transparent SSTV codec settings.
 
     CRITICAL for zero-noise SSTV over WhatsApp Voice Note (OGG Opus):
     - Uses `-application audio` (CELT mode, NOT VoIP/SILK speech filtering)
-    - Uses high constant bitrate (`-b:a 192k -vbr off -compression_level 10`) at native 48 kHz
-      so 1200-2300 Hz FM sweeps remain spectrally transparent (<-75 dB distortion).
+    - Uses 128 kbps mono VBR at 48 kHz (universally playable on Android & iOS WhatsApp while
+      keeping 1200-2300 Hz FM tones spectrally transparent).
 
     Returns (output_path, mimetype, is_ptt_voice_note).
-    Falls back automatically: ogg (opus 192k CBR audio) -> mp3 (320k) -> wav (PCM 16-bit).
+    Falls back automatically: ogg (opus 128k audio) -> mp3 (320k) -> wav (PCM 16-bit).
     """
     src = Path(wav_path)
     fmt = (target_format or "ogg").strip().lower()
@@ -80,11 +80,9 @@ def convert_wav_for_chat(
                     "-b:a",
                     bitrate,
                     "-vbr",
-                    "off",
+                    "on",
                     "-compression_level",
                     "10",
-                    "-frame_duration",
-                    "20",
                     "-ar",
                     "48000",
                     "-ac",

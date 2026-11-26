@@ -41,13 +41,14 @@ FREQ_VIS_BIT0 = 1300.0
 FREQ_RANGE = FREQ_WHITE - FREQ_BLACK  # 800.0 Hz
 
 # Calibration header & VIS durations (ms)
-MSEC_LEAD_SILENCE = 400.0
-MSEC_TAIL_SILENCE = 300.0
+MSEC_LEAD_SILENCE = 500.0
+MSEC_TAIL_SILENCE = 400.0
 MSEC_LEADER = 300.0
 MSEC_BREAK = 10.0
 MSEC_VIS_BIT = 30.0
+MSEC_VOX_TOTAL = 800.0  # 8 x 100ms VOX wake-up tones
 
-# Optional VOX wake-up tones
+# Standard SSTV VOX wake-up tones (wakes speaker/Bluetooth/mic AGC BEFORE VIS header!)
 VOX_TONES: tuple[tuple[float, float], ...] = (
     (1900.0, 100.0),
     (1500.0, 100.0),
@@ -66,10 +67,10 @@ class EncodeOptions:
 
     mode: str = DEFAULT_MODE
     engine: str = "auto"  # "auto" | "numpy" | "pysstv"
-    sample_rate: int = 48000
-    fit_mode: str = "crop"  # "crop" (full frame) | "pad" | "stretch"
-    vox: bool = False
-    amplitude: float = 0.90
+    sample_rate: int = 44100
+    fit_mode: str = "pad"  # "pad" (complete image) | "crop" | "stretch"
+    vox: bool = True  # Enabled by default so speaker/mic AGC wakes BEFORE Calibration Leader & VIS!
+    amplitude: float = 0.85
     lead_silence_ms: float = MSEC_LEAD_SILENCE
     tail_silence_ms: float = MSEC_TAIL_SILENCE
     enhance: bool = True
@@ -92,9 +93,15 @@ class EncodeResult:
     file_size_bytes: int
     encode_time_sec: float
     lead_silence_ms: float = MSEC_LEAD_SILENCE
+    vox_enabled: bool = True
     fallback_used: bool = False
     fallback_reason: str = ""
     attempts: list[str] = field(default_factory=list)
+
+    @property
+    def header_offset_ms(self) -> float:
+        """Exact start timestamp (ms) of the 1900 Hz Calibration Leader tone."""
+        return self.lead_silence_ms + (MSEC_VOX_TOTAL if self.vox_enabled else 0.0)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -111,6 +118,7 @@ class EncodeResult:
             "file_size_bytes": self.file_size_bytes,
             "encode_time_sec": round(self.encode_time_sec, 3),
             "lead_silence_ms": self.lead_silence_ms,
+            "vox_enabled": self.vox_enabled,
             "fallback_used": self.fallback_used,
             "fallback_reason": self.fallback_reason,
             "attempts": self.attempts,
@@ -591,6 +599,7 @@ class SSTVEncoder:
                     file_size_bytes=file_size,
                     encode_time_sec=elapsed,
                     lead_silence_ms=opts.lead_silence_ms if eng == "numpy" else 0.0,
+                    vox_enabled=bool(opts.vox),
                     fallback_used=fallback_used,
                     fallback_reason=fallback_reason,
                     attempts=attempts,
@@ -612,9 +621,9 @@ def encode_image_to_wav(
     output_wav: str | Path,
     mode: str = DEFAULT_MODE,
     engine: str = "auto",
-    sample_rate: int = 48000,
-    fit_mode: str = "crop",
-    vox: bool = False,
+    sample_rate: int = 44100,
+    fit_mode: str = "pad",
+    vox: bool = True,
     enhance: bool = True,
     lead_silence_ms: float = MSEC_LEAD_SILENCE,
     tail_silence_ms: float = MSEC_TAIL_SILENCE,

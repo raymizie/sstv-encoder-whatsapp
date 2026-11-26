@@ -28,9 +28,9 @@ HELP_TEXT = (
 @dataclass
 class TvEncodeCommand:
     mode: str = DEFAULT_MODE
-    fit_mode: str = "crop"
-    audio_format: str = "wav"  # "wav" (lossless) | "ogg" (192k CBR) | "mp3"
-    vox: bool = False
+    fit_mode: str = "pad"
+    audio_format: str = "wav"  # "wav" (lossless) | "ogg" (128k audio) | "mp3"
+    vox: bool = True
     engine: str = "auto"
     requested_raw_mode: str | None = None
 
@@ -84,9 +84,9 @@ def parse_tvencode_args(raw_args: str, default_mode: str = DEFAULT_MODE) -> TvEn
             tokens = raw_args.split()
 
     mode = default_mode
-    fit_mode = "crop"
+    fit_mode = "pad"
     audio_format = "wav"
-    vox = False
+    vox = True
     engine = "auto"
     requested_raw_mode: str | None = None
 

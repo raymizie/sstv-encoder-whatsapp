@@ -6,11 +6,11 @@ services:
     healthCheckPath: /health
     envVars:
       - key: DEFAULT_SSTV_MODE
-        value: "PD120"
+        value: "MartinM1"
       - key: SSTV_AUDIO_FORMAT
         value: "ogg"
       - key: SSTV_AUDIO_BITRATE
-        value: "192k"
+        value: "128k"
       - key: SSTV_SEND_WAV_DOC
         value: "true"
       - key: MAX_CONCURRENT_ENCODES

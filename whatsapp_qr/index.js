@@ -40,9 +40,9 @@ const PROJECT_ROOT = path.resolve(__dirname, "..");
 const SSTV_CLI_PATH = path.join(PROJECT_ROOT, "sstv_cli.py");
 const AUTH_DIR = process.env.AUTH_DIR || path.join(__dirname, "auth_info");
 
-const DEFAULT_SSTV_MODE_RAW = String(process.env.DEFAULT_SSTV_MODE || "PD120").trim();
+const DEFAULT_SSTV_MODE_RAW = String(process.env.DEFAULT_SSTV_MODE || "MartinM1").trim();
 const DEFAULT_AUDIO_FORMAT = String(process.env.SSTV_AUDIO_FORMAT || "ogg").trim().toLowerCase();
-const SSTV_AUDIO_BITRATE = String(process.env.SSTV_AUDIO_BITRATE || "192k").trim();
+const SSTV_AUDIO_BITRATE = String(process.env.SSTV_AUDIO_BITRATE || "128k").trim();
 const SSTV_SEND_WAV_DOC = String(process.env.SSTV_SEND_WAV_DOC || "true").toLowerCase() !== "false";
 const ENCODE_TIMEOUT_MS = Math.max(
   30000,
@@ -89,15 +89,15 @@ const STARTED_AT = new Date().toISOString();
 
 // Canonical SSTV modes & aliases (synced with sstv_encoder/modes.py)
 const SSTV_MODES_META = [
-  { name: "PD120", vis: "0x5F", res: "640×496", sec: 128, desc: "Resolusi tinggi HD (lalai, paling tajam & mod rasmi SSTV ISS)", aliases: ["pd120", "pd-120", "iss", "hd", "default"] },
-  { name: "MartinM1", vis: "0x2C", res: "320×256", sec: 116, desc: "Standard antarabangsa RGB tulen — warna tepat & tahan hingar", aliases: ["m1", "martin", "martin1", "martinm1", "martin-m1"] },
-  { name: "ScottieS1", vis: "0x3C", res: "320×256", sec: 111, desc: "Klasik radio amatur RGB tulen", aliases: ["s1", "scottie", "scottie1", "scotties1", "scottie-s1"] },
-  { name: "PD180", vis: "0x60", res: "640×496", sec: 189, desc: "Resolusi maksimum 640×496 — sangat tajam & bersih", aliases: ["pd180", "pd-180", "uhd", "high", "max"] },
+  { name: "MartinM1", vis: "0x2C", res: "320×256", sec: 117, desc: "Standard antarabangsa RGB tulen (lalai — warna penuh & serasi 100% semua decoder)", aliases: ["m1", "martin", "martin1", "martinm1", "martin-m1", "default"] },
+  { name: "MartinM2", vis: "0x28", res: "320×256", sec: 60, desc: "RGB tulen pantas (~60s) — 2× lebih laju & tetap warna penuh", aliases: ["m2", "martin2", "martinm2", "martin-m2"] },
+  { name: "ScottieS1", vis: "0x3C", res: "320×256", sec: 112, desc: "Klasik radio amatur RGB tulen", aliases: ["s1", "scottie", "scottie1", "scotties1", "scottie-s1"] },
+  { name: "PD120", vis: "0x5F", res: "640×496", sec: 128, desc: "Resolusi tinggi HD ISS (pastikan decoder anda sokong PD120)", aliases: ["pd120", "pd-120", "iss", "hd"] },
+  { name: "PD180", vis: "0x60", res: "640×496", sec: 189, desc: "Resolusi maksimum 640×496", aliases: ["pd180", "pd-180", "uhd", "high", "max"] },
   { name: "PD160", vis: "0x62", res: "512×400", sec: 163, desc: "Resolusi tinggi 512×400", aliases: ["pd160", "pd-160"] },
   { name: "PD90", vis: "0x63", res: "320×256", sec: 92, desc: "Tahan hingar, YCbCr dwi-baris", aliases: ["pd90", "pd-90"] },
   { name: "Robot72", vis: "0x0C", res: "320×240", sec: 74, desc: "YCbCr 4:2:2 warna penuh", aliases: ["r72", "robot72", "robot-72"] },
   { name: "ScottieS2", vis: "0x38", res: "320×256", sec: 73, desc: "RGB sederhana, kualiti stabil", aliases: ["s2", "scottie2", "scotties2", "scottie-s2"] },
-  { name: "MartinM2", vis: "0x28", res: "320×256", sec: 60, desc: "RGB sederhana pantas, seimbang laju & jelas", aliases: ["m2", "martin2", "martinm2", "martin-m2"] },
   { name: "Robot36", vis: "0x08", res: "320×240", sec: 38, desc: "Pantas (~38s) tetapi resolusi warna lebih rendah", aliases: ["r36", "robot", "robot36", "robot-36", "fast", "pantas"] },
   { name: "WraaseSC2180", vis: "0x37", res: "320×256", sec: 184, desc: "RGB kualiti sangat tinggi", aliases: ["sc2180", "sc2-180", "wraase", "wraasesc2180", "wraase180"] },
   { name: "ScottieDX", vis: "0x4C", res: "320×256", sec: 271, desc: "DX jarak jauh, paling tahan hingar", aliases: ["sdx", "scottiedx", "scottie-dx", "dx"] },
@@ -117,23 +117,23 @@ function resolveModeName(raw) {
   return MODE_ALIAS_MAP.get(cleaned) || null;
 }
 
-const DEFAULT_SSTV_MODE = resolveModeName(DEFAULT_SSTV_MODE_RAW) || "PD120";
+const DEFAULT_SSTV_MODE = resolveModeName(DEFAULT_SSTV_MODE_RAW) || "MartinM1";
 
 const HELP_TEXT = [
   "📺 *SSTV Encoder HD — Bot WhatsApp (Tanpa Token)*",
-  "Tukar gambar menjadi audio *SSTV berkualiti studio* (48 kHz FM selanjar + fail WAV lossless penuh & Voice Note HD 192k). Apabila dimainkan atau dibuka dalam aplikasi SSTV Decoder (*Robot36*, *QSSTV*, *MMSSTV*, *RX-SSTV*), gambar asal akan terhasil semula dengan tajam & tanpa noise!",
+  "Tukar gambar menjadi audio *SSTV RGB warna penuh* dengan nada VOX automatik, fail WAV lossless 44.1 kHz penuh, & Voice Note HD 128k. Apabila dimainkan atau dibuka dalam aplikasi SSTV Decoder (*Robot36*, *QSSTV*, *MMSSTV*, *RX-SSTV*), gambar asal akan terhasil dalam *warna penuh & lengkap*!",
   "",
   "*Cara Guna (Group, DM & Self-Chat):*",
-  `• *Reply* mana-mana gambar dengan \`/tvencode\` → Jana audio SSTV HD (lalai: \`${DEFAULT_SSTV_MODE}\`, 640×496)`,
+  `• *Reply* mana-mana gambar dengan \`/tvencode\` → Jana audio SSTV (lalai: \`${DEFAULT_SSTV_MODE}\`, RGB tulen 320×256)`,
   "• Atau muat naik gambar dengan kapsyen `/tvencode`",
-  "• Pilih mod: `/tvencode PD120` (HD), `/tvencode MartinM1` (RGB tulen), `/tvencode ScottieS1`, `/tvencode Robot36` (pantas)",
-  "• Pilihan tambahan: `--wav` (fail WAV lossless sahaja), `--ogg` (voice note HD sahaja), `--pad` (bingkai penuh/letterbox), `--vox`",
+  "• Pilih mod: `/tvencode MartinM1` (RGB penuh), `/tvencode MartinM2` (RGB pantas 60s), `/tvencode ScottieS1`, `/tvencode PD120` (HD ISS), `/tvencode Robot36` (38s)",
+  "• Pilihan tambahan: `--wav` (WAV lossless sahaja), `--ogg` (voice note sahaja), `--crop` (potong penuh skrin), `--no-vox`",
   "• `/tvmodes` → Lihat senarai penuh semua mod SSTV (resolusi & durasi)",
   "• `/tvmode <mod>` → Tukar mod SSTV lalai bagi chat ini",
   `• \`/masa\` → Semak baki masa sesi anda (had ${SESSION_TTL_MINUTES} minit, auto-logout selepas tamat)`,
   "• `/help` → Papar panduan ini",
   "",
-  "_Tip Kualiti Terbaik: Buka fail `.wav` yang dihantar terus ke dalam aplikasi SSTV Decoder (contoh: Robot36 → Import Audio) untuk gambar 100% bersih tanpa sebarang noise mikrofon!_",
+  "_Tip Warna Penuh & Lengkap: Buka fail `.wav` terus dalam SSTV Decoder (paling bersih 100%). Jika main melalui speaker, buka aplikasi decoder dahulu (mod Auto atau Martin M1) sebelum tekan Play._",
 ].join("\n");
 
 const BOT_REPLY_PREFIXES = ["📺", "⚠️", "❌", "✅", "⏱️", "⏳", "🔊"];
@@ -337,9 +337,9 @@ async function encodeImageToSstvAudio(imagePath, opts) {
       "--engine",
       engineName || "auto",
       "--fit",
-      opts.fit || "crop",
+      opts.fit || "pad",
       "--sample-rate",
-      "48000",
+      "44100",
       "--format",
       targetFmt,
       "--bitrate",
@@ -349,7 +349,11 @@ async function encodeImageToSstvAudio(imagePath, opts) {
     if (wavCompanionPath) {
       args.push("--keep-wav", wavCompanionPath);
     }
-    if (opts.vox) args.push("--vox");
+    if (opts.vox === false) {
+      args.push("--no-vox");
+    } else {
+      args.push("--vox");
+    }
     return args;
   };
 
@@ -397,10 +401,10 @@ async function encodeImageToSstvAudio(imagePath, opts) {
 function parseTvEncodeArgs(raw, defaultMode = DEFAULT_SSTV_MODE) {
   const tokens = String(raw || "").trim().split(/\s+/).filter(Boolean);
   let mode = defaultMode;
-  let fit = "crop";
+  let fit = "pad";
   let format = DEFAULT_AUDIO_FORMAT || "ogg";
   let sendWavDoc = SSTV_SEND_WAV_DOC;
-  let vox = false;
+  let vox = true;
   let engine = "auto";
   let explicitModeSet = false;
 
@@ -457,6 +461,10 @@ function parseTvEncodeArgs(raw, defaultMode = DEFAULT_SSTV_MODE) {
       vox = true;
       continue;
     }
+    if (low === "--no-vox" || low === "novox") {
+      vox = false;
+      continue;
+    }
     const resolved = resolveModeName(tok);
     if (resolved) {
       mode = resolved;
@@ -491,14 +499,14 @@ function formatModesText(currentDefault = DEFAULT_SSTV_MODE) {
 function formatEncodeCaption(res, sentWavCompanion = false) {
   const mime = String(res.mimetype || "");
   const audioLabel = mime.includes("ogg")
-    ? `OGG Opus ${SSTV_AUDIO_BITRATE} CBR (Audio HD)`
+    ? `OGG Opus ${SSTV_AUDIO_BITRATE} (Audio HD)`
     : mime.includes("mpeg")
     ? "MP3 320k"
-    : "WAV PCM 48kHz 16-bit (Lossless)";
+    : "WAV PCM 44.1kHz 16-bit (Lossless)";
   const lines = [
-    "📺 *Audio SSTV HD Berjaya Dijana*",
+    "📺 *Audio SSTV Warna Penuh Berjaya Dijana*",
     `• *Mod:* \`${res.mode}\` (VIS \`${res.vis_hex || `0x${Number(res.vis_code || 0).toString(16).toUpperCase().padStart(2, "0")}`}\`)`,
-    `• *Resolusi:* ${res.width}×${res.height} | *Durasi:* ${Number(res.duration_sec || 0).toFixed(1)}s @ ${res.sample_rate || 48000} Hz`,
+    `• *Resolusi:* ${res.width}×${res.height} | *Durasi:* ${Number(res.duration_sec || 0).toFixed(1)}s @ ${res.sample_rate || 44100} Hz`,
     `• *Audio:* ${audioLabel}${sentWavCompanion ? " + Fail WAV Lossless Penuh" : ""}`,
     `• *Enjin:* \`${res.engine || "numpy"}\` (${Number(res.encode_time_sec || 0).toFixed(2)}s)`,
   ];
@@ -506,7 +514,10 @@ function formatEncodeCaption(res, sentWavCompanion = false) {
     lines.push(`• *Auto-Tukar Mod/Enjin:* \`${res.requested_mode}\` → \`${res.mode}\``);
   }
   lines.push(
-    "_Tip Kualiti Cemerlang: Buka terus fail `.wav` ke dalam aplikasi SSTV Decoder (cth: Robot36 / QSSTV / MMSSTV / Web Decoder) untuk gambar 100% bersih tanpa noise mikrofon._"
+    "",
+    `_Cara Decode Terbaik:_`,
+    `_1. Buka terus fail .wav ke dalam app SSTV Decoder (cth: Robot36 → Import Audio) untuk warna penuh 100% bersih._`,
+    `_2. Jika guna speaker/mikrofon, buka app decoder (Auto / ${res.mode}) DAHULU sebelum tekan Play pada audio._`
   );
   return lines.join("\n");
 }
