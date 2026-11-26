@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: sstv-encoder-whatsapp
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DEFAULT_SSTV_MODE
+        value: "Robot36"
+      - key: SSTV_AUDIO_FORMAT
+        value: "ogg"
+      - key: SSTV_AUDIO_BITRATE
+        value: "64k"
+      - key: MAX_CONCURRENT_ENCODES
+        value: "2"
+      - key: MAX_SESSIONS
+        value: "10"
+      - key: SESSION_TTL_MINUTES
+        value: "60"
+      - key: KEEPALIVE_URLS
+        value: ""

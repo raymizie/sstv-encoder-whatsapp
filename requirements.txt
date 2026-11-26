@@ -1,0 +1,8 @@
+numpy>=1.24
+Pillow>=10.0
+pySSTV>=0.5.7
+Flask>=3.0
+gunicorn>=21.2
+requests>=2.31
+rich>=13.0
+imageio-ffmpeg>=0.5.1

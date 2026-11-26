@@ -1,0 +1,14 @@
+{
+  "name": "sstv-encoder-whatsapp-qr",
+  "version": "1.0.0",
+  "description": "Bot WhatsApp tanpa token (imbas kod QR) untuk SSTV Encoder (gambar -> audio SSTV) menggunakan Baileys + enjin Python SSTV",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.16",
+    "pino": "^9.5.0",
+    "qrcode": "^1.5.4"
+  }
+}
